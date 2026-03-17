@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TERMINAL_DECODE_SYSTEM_V52</title>
+    <style>
+        body { 
+            background-color: #050505; 
+            color: #00ff41; 
+            font-family: 'Courier New', Courier, monospace; 
+            display: flex; 
+            justify-content: center; 
+            align-items: flex-start; 
+            min-height: 100vh; 
+            margin: 0;
+            padding: 40px 20px; 
+            box-sizing: border-box;
+            overflow-y: auto; 
+            position: relative;
+        }
+
+        /* Виньетка + сканирующие линии */
+        body::before {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: 
+                radial-gradient(circle, transparent 50%, rgba(0,0,0,0.7) 100%),
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.05), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.05));
+            z-index: 10;
+            background-size: 100% 100%, 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        .terminal {
+            border: 1px solid #00ff41;
+            padding: 30px;
+            background: rgba(0, 20, 0, 0.95);
+            box-shadow: 0 0 25px rgba(0, 255, 65, 0.4);
+            max-width: 650px;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+            animation: pulse-bg 4s infinite;
+            transition: all 0.3s ease;
+        }
+
+        @keyframes pulse-bg {
+            0%, 100% { box-shadow: 0 0 20px rgba(0, 255, 65, 0.3); }
+            50% { box-shadow: 0 0 35px rgba(0, 255, 65, 0.5); }
+        }
+
+        h1 { 
+            font-size: 22px; 
+            text-align: center; 
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            border-bottom: 2px dashed #00ff41;
+            padding-bottom: 15px;
+            margin-top: 0;
+            color: #fff;
+            text-shadow: 0 0 10px #00ff41;
+        }
+
+        /* Поочерёдная печать строк + курсор */
+        .typewriter p {
+            overflow: hidden;
+            white-space: nowrap;
+            margin: 8px 0;
+            width: 0;
+            animation: typing 2s steps(40, end) forwards;
+            position: relative;
+        }
+
+        .typewriter p::after {
+            content: "█";
+            margin-left: 2px;
+            animation: blink-caret 0.75s step-end infinite;
+        }
+
+        @keyframes typing { from { width: 0 } to { width: 100% } }
+        @keyframes blink-caret { from, to { opacity: 0 } 50% { opacity: 1 } }
+
+        .highlight { color: #fff; background: #d40000; padding: 0 6px; font-weight: bold; }
+        .status { color: #ffbc00; font-weight: bold; text-transform: uppercase; }
+
+        .cipher-box {
+            background: #000;
+            border: 1px double #ff003c;
+            padding: 20px;
+            margin: 25px 0;
+            text-align: center;
+            position: relative;
+        }
+
+        .cipher-box::before {
+            content: "ЗАШИФРОВАННЫЙ_СИГНАЛ";
+            position: absolute;
+            top: -10px; left: 10px;
+            background: #000;
+            font-size: 10px;
+            padding: 0 5px;
+            color: #ff003c;
+        }
+
+        .cipher-text {
+            font-size: 30px;
+            font-weight: bold;
+            letter-spacing: 8px;
+            color: #ff003c;
+            text-shadow: 0 0 12px rgba(255, 0, 60, 0.9);
+            animation: blink-red 1.5s infinite;
+        }
+
+        @keyframes blink-red {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .manual {
+            background: rgba(0, 255, 65, 0.07);
+            border-left: 4px solid #ffbc00;
+            padding: 15px;
+            margin-top: 15px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .manual-title {
+            color: #ffbc00;
+            font-weight: bold;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+        }
+
+        .manual-title::before { content: "⚡ "; }
+        .step { margin-bottom: 5px; display: block; }
+        .key-word { color: #fff; text-decoration: underline; font-weight: bold; }
+
+        .hint {
+            margin-top: 20px;
+            color: #888;
+            font-style: italic;
+            font-size: 12px;
+        }
+
+        .input-section {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #003300;
+            text-align: center;
+        }
+
+        #code-input {
+            background: #000;
+            border: 1px solid #00ff41;
+            color: #00ff41;
+            padding: 10px;
+            font-family: inherit;
+            font-size: 20px;
+            width: 130px;          /* увеличено для 4 цифр */
+            text-align: center;
+            outline: none;
+        }
+
+        #hack-button {
+            background: #00ff41;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            font-family: inherit;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 10px;
+            transition: 0.3s;
+        }
+
+        #hack-button:hover { background: #fff; box-shadow: 0 0 15px #fff; }
+
+        #result-display {
+            margin-top: 15px;
+            font-weight: bold;
+            min-height: 24px;
+        }
+
+        .success {
+            color: #fff;
+            background: #008f11;
+            padding: 10px;
+            display: block;
+            box-shadow: 0 0 20px #00ff41;
+        }
+
+        .error {
+            color: #ff003c;
+            animation: shake 0.4s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        @keyframes triumph-flash {
+            0% { background-color: #050505; }
+            50% { background-color: #004400; }
+            100% { background-color: #050505; }
+        }
+
+        .footer {
+            margin-top: 30px;
+            font-size: 10px;
+            display: flex;
+            justify-content: space-between;
+            border-top: 1px solid #003300;
+            padding-top: 10px;
+            opacity: 0.6;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="terminal">
+        <h1>ВНИМАНИЕ: УГРОЗА БЕЗОПАСНОСТИ</h1>
+        
+        <div class="typewriter">
+            <p style="animation-delay: 0s;">> ПОДКЛЮЧЕНИЕ: УСТАНОВЛЕНО</p>
+            <p style="animation-delay: 1.5s;">> ИНДЕНТИФИКАЦИЯ: ШИФРОВЩИКИ</p>
+            <p style="animation-delay: 3s;">> СТАТУС: ВЗЛОМ СИСТЕМЫ...</p>
+        </div>
+
+        <div class="cipher-box">
+            <div class="cipher-text">ДЕЕ АГД БЬЦЁМЬ ТДАО</div>
+        </div>
+
+        <div class="manual">
+            <div class="manual-title">Инструкция по дешифровке:</div>
+            <span class="step">1. Используйте <b>Квадрат Виженера</b> (бумажный носитель).</span>
+            <span class="step">2. Ключ системы: <span class="key-word">АГЕНТЫ НЕБА</span>.</span>
+            <span class="step">3. Найдите букву ключа в <b>левом</b> столбце таблицы.</span>
+            <span class="step">4. Найдите букву шифра в строке ключа.</span>
+            <span class="step">5. Поднимитесь вверх — там ваша разгаданная буква.</span>
+            <span class="step">6. Повторяйте для каждой буквы кода.</span>
+        </div>
+
+        <p class="hint">* Разгаданные слова подскажут вам четыре цифры от кода.</p>
+
+        <div class="input-section">
+            <p>> ВВЕДИТЕ ПОЛУЧЕННЫЙ ЦИФРОВОЙ КОД:</p>
+            <!-- изменён maxlength и placeholder -->
+            <input type="text" id="code-input" maxlength="4" placeholder="????">
+            <button id="hack-button" onclick="verify()">ВЗЛОМ</button>
+            <div id="result-display"></div>
+        </div>
+
+        <div class="footer">
+            <span>ПОДКЛЮЧЕНИЕ: БЕЗОПАСНОЕ</span>
+            <span>АЛГОРИТМ: ВИЖЕНЕРА</span>
+            <span>АВТОРИЗАЦИЯ: ПОДТВЕРЖДЕНА</span>
+        </div>
+    </div>
+
+    <script>
+        function verify() {
+            const input = document.getElementById('code-input').value;
+            const display = document.getElementById('result-display');
+            const terminal = document.querySelector('.terminal');
+            
+            // проверка на 4-значный код
+            if (input === '2385') {
+                display.innerHTML = '<span class="success">ДОСТУП РАЗРЕШЕН! СЛАДОСТИ РАЗБЛОКИРОВАНЫ!</span>';
+                terminal.style.borderColor = '#fff';
+                terminal.style.boxShadow = '0 0 50px #00ff41';
+                
+                document.body.style.animation = 'triumph-flash 0.3s ease-in-out 3';
+                setTimeout(() => { document.body.style.animation = 'none'; }, 1000);
+                
+            } else {
+                display.innerHTML = '<span class="error">ОШИБКА: ДОСТУП ЗАПРЕЩЕН</span>';
+                document.body.style.backgroundColor = '#300';
+                setTimeout(() => { 
+                    document.body.style.backgroundColor = '#050505'; 
+                }, 150);
+            }
+        }
+    </script>
+
+</body>
+</html>
